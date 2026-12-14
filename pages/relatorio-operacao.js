@@ -14,6 +14,7 @@ import { supabase } from '../lib/supabase';
 import { osCodigo } from '../lib/osConstants';
 import {
   resumir, porDia, servicosDaOs, hojeISO, somarDias, dataBR, diaSemana, horaBR, descreverPeriodo, gerarCsv,
+  porPlaca, gerarCsvCliente,
 } from '../lib/relatorioOperacao';
 
 const reais = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -69,6 +70,66 @@ function TabelaContagem({ titulo, linhas }) {
   );
 }
 
+// Versão para mandar ao cliente: só placas e serviços (sem técnico, sem valores, sem seriais)
+function VersaoCliente({ rel }) {
+  const placas = porPlaca(rel.ordens);
+  const feitas = rel.ordens.filter(o => o.status !== 'aberta');
+  const r = resumir(feitas);
+  const diasComOs = new Set(feitas.map(o => String(o.data).slice(0, 10))).size;
+  if (!placas.length) {
+    return <div className="text-center text-gray-400 py-16 border border-dashed border-gray-800 rounded-2xl">Nenhum serviço concluído nesse período.</div>;
+  }
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-3">
+        <Numero rotulo="Placas atendidas" valor={num(r.placas)} destaque="text-blue-400" />
+        <Numero rotulo="Serviços realizados" valor={num(r.totalServicos)} />
+        <Numero rotulo={diasComOs === 1 ? 'Dia de operação' : 'Dias de operação'} valor={num(diasComOs)} />
+      </div>
+
+      <TabelaContagem titulo="Serviços realizados" linhas={r.servicos} />
+
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold text-white">Placas atendidas</h3>
+        <div className="overflow-x-auto rounded-xl border border-gray-800">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-900/80 border-b border-gray-800 text-gray-400 text-xs">
+              <tr>
+                <th className="text-left font-medium px-4 py-2 w-10">#</th>
+                <th className="text-left font-medium px-4 py-2">Placa</th>
+                <th className="text-left font-medium px-4 py-2">Data</th>
+                <th className="text-left font-medium px-4 py-2">Serviços</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-800/70 align-top">
+              {placas.map((p, i) => (
+                <tr key={p.placa}>
+                  <td className="px-4 py-2 text-gray-500 rel-muted tabular-nums">{i + 1}</td>
+                  <td className="px-4 py-2 whitespace-nowrap">
+                    <div className="text-white font-medium">{p.placa}</div>
+                    {p.modelo && <div className="text-xs text-gray-500 rel-muted">{p.modelo}</div>}
+                  </td>
+                  <td className="px-4 py-2 text-gray-300 tabular-nums whitespace-nowrap">{p.dias.map(dataBR).join(', ')}</td>
+                  <td className="px-4 py-2 text-gray-200">
+                    {p.servicos.map(s => <div key={s.nome}>{s.nome}{s.quantidade > 1 ? ` (${s.quantidade}x)` : ''}</div>)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="hidden rel-so-print pt-10 text-sm">
+        <div className="grid grid-cols-2 gap-12">
+          <div className="border-t border-gray-400 pt-2 text-center">Responsável Full Vision</div>
+          <div className="border-t border-gray-400 pt-2 text-center">Responsável {rel.filtros.empresaId ? rel.filtros.empresa : 'do cliente'}</div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function RelatorioOperacao() {
   const router = useRouter();
   const [papel, setPapel] = useState(null);
@@ -86,6 +147,7 @@ export default function RelatorioOperacao() {
   const [novoDia, setNovoDia] = useState(() => hojeISO());
   const [abertas, setAbertas] = useState(false);
   const [detalhes, setDetalhes] = useState(true);
+  const [versao, setVersao] = useState('interna'); // 'interna' | 'cliente'
 
   // Resultado
   const [gerando, setGerando] = useState(false);
@@ -165,12 +227,13 @@ export default function RelatorioOperacao() {
 
   const baixarCsv = () => {
     if (!rel) return;
-    const blob = new Blob([gerarCsv(rel.ordens, valores)], { type: 'text/csv;charset=utf-8' });
+    const paraCliente = versao === 'cliente';
+    const blob = new Blob([paraCliente ? gerarCsvCliente(rel.ordens) : gerarCsv(rel.ordens, valores)], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     const sufixo = rel.filtros.modo === 'dias' ? rel.filtros.dias[0] : `${rel.filtros.de}_a_${rel.filtros.ate}`;
     a.href = url;
-    a.download = `relatorio-operacao_${(rel.filtros.empresa || 'clientes').replace(/[^\w-]+/g, '-')}_${sufixo}.csv`;
+    a.download = `${paraCliente ? 'relatorio-servicos' : 'relatorio-operacao'}_${(rel.filtros.empresa || 'clientes').replace(/[^\w-]+/g, '-')}_${sufixo}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -304,9 +367,20 @@ export default function RelatorioOperacao() {
           {/* Relatório */}
           {rel && total && (
             <section id="relatorio-operacao" className="space-y-8">
-              <div className="rel-no-print flex flex-wrap gap-2 justify-end">
+              <div className="rel-no-print flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Versão do relatório">
+                  {[{ k: 'interna', l: 'Versão interna' }, { k: 'cliente', l: 'Versão para o cliente' }].map(t => (
+                    <button key={t.k} type="button" role="tab" aria-selected={versao === t.k} onClick={() => setVersao(t.k)}
+                      className={`px-3.5 py-2 rounded-lg border text-sm ${versao === t.k ? 'border-blue-500/60 bg-blue-500/10 text-white' : 'border-gray-800 text-gray-400 hover:text-white'}`}>
+                      {t.l}
+                    </button>
+                  ))}
+                  {versao === 'cliente' && <span className="text-xs text-gray-500">Só placas e serviços, sem técnico e sem valores.</span>}
+                </div>
+                <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => window.print()} className={botaoSec} disabled={!rel.ordens.length}><FaPrint size={13} /> Imprimir / salvar PDF</button>
                 <button type="button" onClick={baixarCsv} className={botaoSec} disabled={!rel.ordens.length}><FaFileCsv size={13} /> Baixar planilha</button>
+                </div>
               </div>
 
               {/* Cabeçalho do relatório (vale para tela e impressão) */}
@@ -314,16 +388,16 @@ export default function RelatorioOperacao() {
                 <div className="flex items-start gap-3">
                   <img src="/icons/icon-192.png" alt="" className="w-12 h-12 rounded-xl" />
                   <div>
-                    <div className="text-xs uppercase tracking-wider text-gray-500 rel-muted">Full Vision · Relatório de operação</div>
+                    <div className="text-xs uppercase tracking-wider text-gray-500 rel-muted">Full Vision · {versao === 'cliente' ? 'Relatório de serviços' : 'Relatório de operação'}</div>
                     <h2 className="text-2xl font-bold text-white mt-0.5">{rel.filtros.empresa}</h2>
                     <div className="text-sm text-gray-300 mt-1">{descreverPeriodo(rel.filtros)}</div>
-                    {rel.filtros.tecnico && <div className="text-sm text-gray-400 mt-0.5">Técnico: {rel.filtros.tecnico}</div>}
+                    {versao === 'interna' && rel.filtros.tecnico && <div className="text-sm text-gray-400 mt-0.5">Técnico: {rel.filtros.tecnico}</div>}
                   </div>
                 </div>
                 <div className="text-xs text-gray-500 text-right rel-muted">
                   Gerado em {rel.geradoEm.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
-                  {usuario && <div>por {usuario}</div>}
-                  {rel.filtros.abertas && <div>Inclui OS abertas</div>}
+                  {versao === 'interna' && usuario && <div>por {usuario}</div>}
+                  {versao === 'interna' && rel.filtros.abertas && <div>Inclui OS abertas</div>}
                 </div>
               </div>
 
@@ -337,6 +411,8 @@ export default function RelatorioOperacao() {
                 <div className="text-center text-gray-400 py-16 border border-dashed border-gray-800 rounded-2xl">
                   Nenhuma OS encontrada nesse período{rel.filtros.empresaId ? ' para esse cliente' : ''}.
                 </div>
+              ) : versao === 'cliente' ? (
+                <VersaoCliente rel={rel} />
               ) : (
                 <>
                   {/* Totais do período */}
