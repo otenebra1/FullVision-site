@@ -8,6 +8,7 @@ import {
   FaFileSignature,
   FaHeadset,
   FaChartLine,
+  FaFileAlt,
 } from 'react-icons/fa';
 import OsHistory from '../components/os/OsHistory';
 import OsWizard from '../components/os/OsWizard';
@@ -931,6 +932,9 @@ export default function PainelAdmin() {
               )}
               <a href="/indicadores" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
                 <FaChartLine size={13} /> Indicadores
+              </a>
+              <a href="/relatorio-operacao" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
+                <FaFileAlt size={12} /> Relatório de operação
               </a>
               <a href="/suporte" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
                 <FaHeadset size={13} /> Chamados

@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import {
-  FaSpinner, FaSyncAlt, FaSignOutAlt, FaMapMarkerAlt, FaPhoneAlt, FaWhatsapp, FaClock, FaCar, FaPlay, FaCheckCircle, FaDownload, FaTimes, FaShoppingCart, FaClipboardCheck,
+  FaSpinner, FaSyncAlt, FaSignOutAlt, FaMapMarkerAlt, FaPhoneAlt, FaWhatsapp, FaClock, FaCar, FaPlay, FaCheckCircle, FaDownload, FaTimes, FaShoppingCart, FaClipboardCheck, FaFileAlt,
 } from 'react-icons/fa';
 import { supabase } from '../lib/supabase';
 import { reduzirImagem } from '../lib/osSalvar';
@@ -271,6 +271,7 @@ export default function AppTecnico() {
             {acessoCompras && (
               <a href="/compras" aria-label="Compras" title="Compras" className="p-2.5 rounded-xl text-gray-300 hover:bg-gray-800"><FaClipboardCheck /></a>
             )}
+            <a href="/relatorio-operacao" aria-label="Relatório de operação" title="Relatório de operação" className="p-2.5 rounded-xl text-gray-300 hover:bg-gray-800"><FaFileAlt /></a>
             <button type="button" onClick={() => setSolicitarAberto(true)} aria-label="Solicitar compra" title="Solicitar compra" className="p-2.5 rounded-xl text-gray-300 hover:bg-gray-800"><FaShoppingCart /></button>
             <button type="button" onClick={carregar} disabled={carregando} aria-label="Atualizar" className="p-2.5 rounded-xl text-gray-300 hover:bg-gray-800 disabled:opacity-50">
               <FaSyncAlt className={carregando ? 'animate-spin' : ''} />
