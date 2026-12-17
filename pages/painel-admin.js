@@ -3,12 +3,9 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabase';
 import {
-  FaTruck, FaCheckCircle, FaSpinner, FaArrowLeft, FaExclamationCircle,
-  FaEdit, FaTrashAlt, FaTimes, FaSatelliteDish, FaLink, FaUnlink, FaClipboardList, FaExpandAlt, FaCamera, FaWallet, FaShoppingCart,
-  FaFileSignature,
+  FaTruck, FaCheckCircle, FaSpinner, FaExclamationCircle,
+  FaEdit, FaTrashAlt, FaTimes, FaSatelliteDish, FaLink, FaUnlink, FaClipboardList, FaExpandAlt, FaCamera, FaShoppingCart,
   FaHeadset,
-  FaChartLine,
-  FaFileAlt,
 } from 'react-icons/fa';
 import OsHistory from '../components/os/OsHistory';
 import OsWizard from '../components/os/OsWizard';
@@ -23,6 +20,7 @@ import EstoqueNiveis from '../components/admin/EstoqueNiveis';
 import AuditoriaPanel from '../components/admin/AuditoriaPanel';
 import SolicitarCompra from '../components/financeiro/SolicitarCompra';
 import Notificacoes from '../components/Notificacoes';
+import MenuAtalhos from '../components/admin/MenuAtalhos';
 import VeiculoDetalhe from '../components/admin/VeiculoDetalhe';
 import { reduzirImagem } from '../lib/osSalvar';
 import { ehAdmin, ehEquipe, podeCompras } from '../lib/perfis';
@@ -915,39 +913,13 @@ export default function PainelAdmin() {
               <p className="text-gray-400 text-sm mt-1">Visão geral da operação Full Vision</p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              {acessoCompras && (
-                <a href="/compras" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
-                  <FaShoppingCart size={13} /> Compras
-                </a>
-              )}
-              {isSuperAdmin && (
-                <a href="/financeiro" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
-                  <FaWallet size={13} /> Financeiro
-                </a>
-              )}
-              {isSuperAdmin && (
-                <a href="/contratos" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
-                  <FaFileSignature size={13} /> Contratos
-                </a>
-              )}
-              <a href="/indicadores" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
-                <FaChartLine size={13} /> Indicadores
-              </a>
-              <a href="/relatorio-operacao" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
-                <FaFileAlt size={12} /> Relatório de operação
+              <a href="/quests" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
+                <FaClipboardList size={13} /> Agenda da equipe
               </a>
               <a href="/suporte" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
                 <FaHeadset size={13} /> Chamados
               </a>
-              <button type="button" onClick={() => setIsSolicitarOpen(true)} className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
-                <FaShoppingCart size={13} /> Solicitar compra
-              </button>
-              <a href="/quests" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
-                <FaClipboardList size={13} /> Agenda da equipe
-              </a>
-              <a href="/area-cliente" className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white border border-gray-800 hover:border-gray-700 rounded-lg px-3.5 py-2 transition-colors">
-                <FaArrowLeft size={12} /> Voltar para a área do cliente
-              </a>
+              <MenuAtalhos isSuperAdmin={isSuperAdmin} acessoCompras={acessoCompras} onSolicitarCompra={() => setIsSolicitarOpen(true)} />
               <Notificacoes />
             </div>
           </div>
